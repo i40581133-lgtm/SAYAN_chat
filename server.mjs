@@ -12,7 +12,7 @@ const sha=t=>createHash('sha256').update(t).digest('hex');
 const nickKey=n=>n.normalize('NFKC').toLowerCase();
 const userView=u=>({id:u.id,nick:u.nick,bio:u.bio,tiktok:u.tiktok,admin:u.nick==='NAVOI'?true:!!u.admin});
 const cookie=(token,age)=>`navoi_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure?'; Secure':''}`;
-function session(req){const token=(req.headers.cookie||'').match(/(?:^|;\s*)navoi_session=([a-f0-9]{64})(?:;|$)/)?.[1];if(!token)return null;return db.prepare('SELECT users.*,sessions.token,sessions.expires FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>? AND banned=0').get(sha(token),Date.now())||null;}
+function session(req){const token=(req.headers.cookie||'').match(/(?:^|;\s*)navoi_session=([a-f0-9]{64})(?:;|$)/)?.[1];if(!token)return null;const u=db.prepare('SELECT users.*,sessions.token,sessions.expires FROM sessions JOIN users ON users.id=sessions.user_id WHERE token=? AND expires>? AND banned=0').get(sha(token),Date.now())||null;if(u&&u.nick==='NAVOI')u.admin=1;return u;}
 function headers(res){res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');}
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
 function fail(status,message){throw Object.assign(new Error(message),{status});}
