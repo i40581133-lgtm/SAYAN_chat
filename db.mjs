@@ -1,0 +1,11 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdirSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+export const dbPath=resolve(process.env.DB_PATH || 'data/chat.sqlite');
+mkdirSync(dirname(dbPath),{recursive:true});
+export const db=new DatabaseSync(dbPath);
+db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, nick TEXT NOT NULL, nick_key TEXT UNIQUE NOT NULL, password TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', tiktok TEXT NOT NULL DEFAULT '', admin INTEGER NOT NULL DEFAULT 0, banned INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER REFERENCES users(id), nick TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL, bot INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS sessions_exp ON sessions(expires);`);
